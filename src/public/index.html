@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Inventario Express | Control de inventario</title>
+    <meta
+      name="description"
+      content="Panel sencillo para consultar productos y existencias de tu negocio."
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen bg-white text-neutral-950 antialiased">
+    <header class="border-b border-neutral-200/70 bg-white">
+      <div
+        class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8"
+      >
+        <div class="flex min-w-0 items-center gap-3">
+          <div
+            class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-green-700 text-white"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 7.5 7.5 4.2 7.5-4.2M12 12v9" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="truncate text-lg font-semibold tracking-tight">Inventario Express</p>
+            <p class="text-sm text-neutral-500">Panel de control</p>
+          </div>
+        </div>
+        <span
+          id="status-badge"
+          role="status"
+          class="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-600"
+        >
+          <span id="status-dot" class="size-2 rounded-full bg-neutral-400" aria-hidden="true"></span>
+          <span id="status-label">Comprobando…</span>
+        </span>
+      </div>
+    </header>
+
+    <main class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+      <section class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div class="flex flex-col gap-2">
+          <p class="text-sm font-medium text-green-700">INVENTARIO</p>
+          <h1 class="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Todo en orden.</h1>
+          <p class="max-w-xl text-pretty leading-relaxed text-neutral-500">
+            Consulta las existencias de tu negocio y mantén cada producto bajo control.
+          </p>
+        </div>
+        <button
+          id="refresh-button"
+          type="button"
+          class="inline-flex w-full items-center justify-center gap-2 rounded-md bg-green-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+        >
+          <svg id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7v5h-5M4 17v-5h5" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2" />
+          </svg>
+          Actualizar
+        </button>
+      </section>
+
+      <section class="grid gap-4 sm:grid-cols-2" aria-label="Resumen del inventario">
+        <article class="flex items-center gap-4 rounded-xl border border-neutral-200/80 bg-white p-5 shadow-sm">
+          <div class="flex size-11 items-center justify-center rounded-xl bg-neutral-100 text-green-700" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 7.5 7.5 4.2 7.5-4.2M12 12v9" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm text-neutral-500">Productos registrados</p>
+            <p id="product-count" class="text-2xl font-semibold tabular-nums">—</p>
+          </div>
+        </article>
+        <article class="flex items-center gap-4 rounded-xl border border-neutral-200/80 bg-white p-5 shadow-sm">
+          <div class="flex size-11 items-center justify-center rounded-xl bg-neutral-100 text-green-700" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="size-5">
+              <circle cx="12" cy="12" r="9" />
+              <path stroke-linecap="round" d="M12 8v4m0 4h.01" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm text-neutral-500">Productos con stock bajo</p>
+            <p id="low-stock-count" class="text-2xl font-semibold tabular-nums">—</p>
+          </div>
+        </article>
+      </section>
+
+      <section class="overflow-hidden rounded-xl border border-neutral-200/80 bg-white shadow-sm" aria-labelledby="products-title">
+        <div class="flex flex-col gap-3 border-b border-neutral-200/70 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h2 id="products-title" class="font-semibold">Listado de productos</h2>
+            <p class="mt-1 text-sm text-neutral-500">Existencias actuales de tu inventario</p>
+          </div>
+          <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs text-neutral-700">
+            <span id="health-dot" class="size-2 rounded-full bg-neutral-400" aria-hidden="true"></span>
+            <span id="health-message">Comprobando conexión…</span>
+          </span>
+        </div>
+
+        <div id="loading-state" class="flex flex-col gap-4 p-5" aria-label="Cargando productos" aria-live="polite">
+          <div class="h-5 w-full animate-pulse rounded bg-neutral-200"></div>
+          <div class="h-12 w-full animate-pulse rounded bg-neutral-200"></div>
+          <div class="h-12 w-full animate-pulse rounded bg-neutral-200"></div>
+          <div class="h-12 w-full animate-pulse rounded bg-neutral-200"></div>
+        </div>
+
+        <div id="error-state" class="p-5 sm:p-6" role="alert" hidden>
+          <div class="flex flex-col gap-3 rounded-lg border border-red-200 p-4 text-red-700 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="font-medium">No se pudieron cargar los productos</p>
+              <p id="error-message" class="mt-1 text-sm">Comprueba la conexión e inténtalo de nuevo.</p>
+            </div>
+            <button
+              id="retry-button"
+              type="button"
+              class="w-fit rounded-md border border-red-200 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              Reintentar
+            </button>
+          </div>
+        </div>
+
+        <div id="empty-state" class="px-5 py-14 text-center" hidden>
+          <p class="font-medium">Aún no hay productos</p>
+          <p class="mt-1 text-sm text-neutral-500">Cuando agregues productos, aparecerán en este listado.</p>
+        </div>
+
+        <div id="table-container" class="overflow-x-auto" hidden>
+          <table class="w-full text-left text-sm">
+            <thead class="bg-neutral-50 text-neutral-600">
+              <tr>
+                <th scope="col" class="w-24 px-5 py-3 font-medium sm:px-6">ID</th>
+                <th scope="col" class="px-5 py-3 font-medium">Producto</th>
+                <th scope="col" class="px-5 py-3 text-right font-medium sm:px-6">Stock</th>
+              </tr>
+            </thead>
+            <tbody id="products-body" class="divide-y divide-neutral-200/70"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <p id="updated-at" class="text-sm text-neutral-500" aria-live="polite"></p>
+    </main>
+
+    <footer class="mt-8 border-t border-neutral-200/70 bg-white">
+      <div class="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <p>Inventario Express - Demo de CI/CD</p>
+        <p id="footer-status">Comprobando servicio</p>
+      </div>
+    </footer>
+
+    <script>
+      const refreshButton = document.getElementById("refresh-button");
+      const retryButton = document.getElementById("retry-button");
+      const loadingState = document.getElementById("loading-state");
+      const errorState = document.getElementById("error-state");
+      const emptyState = document.getElementById("empty-state");
+      const tableContainer = document.getElementById("table-container");
+      const productsBody = document.getElementById("products-body");
+
+      function setHealth(online, message) {
+        const badge = document.getElementById("status-badge");
+        const label = document.getElementById("status-label");
+        const dot = document.getElementById("status-dot");
+        const healthDot = document.getElementById("health-dot");
+
+        badge.className = online
+          ? "inline-flex items-center gap-1.5 rounded-full bg-green-100 px-3 py-1.5 text-xs font-medium text-green-800"
+          : "inline-flex items-center gap-1.5 rounded-full bg-red-100 px-3 py-1.5 text-xs font-medium text-red-700";
+        label.textContent = online ? "Sistema activo" : "Sin conexión";
+        dot.className = online
+          ? "size-2 rounded-full bg-green-600"
+          : "size-2 rounded-full bg-red-500";
+        healthDot.className = online
+          ? "size-2 rounded-full bg-green-600"
+          : "size-2 rounded-full bg-red-500";
+        document.getElementById("health-message").textContent = message;
+        document.getElementById("footer-status").textContent = online
+          ? "Servicio disponible"
+          : "Servicio no disponible";
+      }
+
+      async function loadHealth() {
+        try {
+          const response = await fetch("/health", { cache: "no-store" });
+          if (!response.ok) throw new Error();
+          const data = await response.json();
+          setHealth(
+            true,
+            typeof data.message === "string"
+              ? data.message
+              : "La conexión con el sistema está activa."
+          );
+        } catch {
+          setHealth(false, "No se pudo conectar con el servicio.");
+        }
+      }
+
+      function renderProducts(products) {
+        productsBody.replaceChildren();
+
+        products.forEach((product) => {
+          const lowStock = product.stock < 15;
+          const row = document.createElement("tr");
+          row.className = lowStock
+            ? "bg-orange-50/70 hover:bg-orange-50"
+            : "hover:bg-neutral-50";
+
+          const idCell = document.createElement("td");
+          idCell.className = "px-5 py-4 font-mono text-sm text-neutral-500 sm:px-6";
+          idCell.textContent = String(product.id);
+
+          const nameCell = document.createElement("td");
+          nameCell.className = "px-5 py-4 font-medium";
+          nameCell.append(document.createTextNode(product.name));
+          if (lowStock) {
+            const badge = document.createElement("span");
+            badge.className =
+              "ml-2 inline-flex rounded-full border border-orange-300 bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800";
+            badge.textContent = "Stock bajo";
+            nameCell.append(badge);
+          }
+
+          const stockCell = document.createElement("td");
+          stockCell.className = `px-5 py-4 text-right font-medium tabular-nums sm:px-6${
+            lowStock ? " text-orange-800" : ""
+          }`;
+          stockCell.textContent = String(product.stock);
+
+          row.append(idCell, nameCell, stockCell);
+          productsBody.append(row);
+        });
+
+        document.getElementById("product-count").textContent = String(products.length);
+        document.getElementById("low-stock-count").textContent = String(
+          products.filter((product) => product.stock < 15).length
+        );
+      }
+
+      async function loadProducts() {
+        loadingState.hidden = false;
+        errorState.hidden = true;
+        emptyState.hidden = true;
+        tableContainer.hidden = true;
+        refreshButton.disabled = true;
+        refreshButton.setAttribute("aria-busy", "true");
+
+        try {
+          const response = await fetch("/products", { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`La solicitud respondió con código ${response.status}.`);
+          }
+          const products = await response.json();
+          if (
+            !Array.isArray(products) ||
+            products.some(
+              (product) =>
+                !product ||
+                product.id === undefined ||
+                typeof product.name !== "string" ||
+                typeof product.stock !== "number"
+            )
+          ) {
+            throw new Error("El formato de los productos no es válido.");
+          }
+
+          renderProducts(products);
+          emptyState.hidden = products.length !== 0;
+          tableContainer.hidden = products.length === 0;
+          document.getElementById("updated-at").textContent = `Última actualización: ${new Date().toLocaleTimeString(
+            "es",
+            { hour: "2-digit", minute: "2-digit" }
+          )}`;
+        } catch (error) {
+          document.getElementById("error-message").textContent = `${
+            error instanceof Error ? error.message : "Ocurrió un error inesperado."
+          } Comprueba la conexión e inténtalo de nuevo.`;
+          errorState.hidden = false;
+          document.getElementById("product-count").textContent = "—";
+          document.getElementById("low-stock-count").textContent = "—";
+        } finally {
+          loadingState.hidden = true;
+          refreshButton.disabled = false;
+          refreshButton.removeAttribute("aria-busy");
+        }
+      }
+
+      async function refreshDashboard() {
+        await Promise.all([loadHealth(), loadProducts()]);
+      }
+
+      refreshButton.addEventListener("click", refreshDashboard);
+      retryButton.addEventListener("click", refreshDashboard);
+      refreshDashboard();
+    </script>
+  </body>
+</html>
